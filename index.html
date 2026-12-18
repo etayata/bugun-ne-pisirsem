@@ -1,13 +1,27 @@
 <!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#fff9ef"><title>Bugün Ne Pişirsem?</title><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="icon.png">
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:530px;padding:18px;background:#fff9ef;color:#183e33;font:15px system-ui;text-align:center}button,input{color:inherit;font:bold 14px system-ui;border:none;background:white;border-radius:16px;padding:12px;cursor:pointer}button:active{scale:.96}h1,h2{font-family:Georgia;margin:14px 0}h1{font-size:clamp(27px,7vw,36px)}em{color:#c44622}nav,article,header{display:flex;align-items:center;gap:5px}nav{padding:5px;border-radius:20px;background:#efe9da}nav button{flex:1;background:none;padding:10px 0}button.on,#go{background:#174a38;color:white}small{display:block;font:12px system-ui;opacity:.8;margin:3px 0}header{justify-content:space-between}header button{background:#f6ead6}b{font-size:11px;letter-spacing:1.7px}#stage{position:relative;width:min(69vw,290px);aspect-ratio:1;margin:25px auto 18px}#wheel{width:100%;height:100%;border-radius:100%;border:7px solid white;box-shadow:0 0 0 4px #174a38,0 10px 20px #58341230;background:repeating-conic-gradient(from -15deg,#f99768 0 30deg,#ffd978 30deg 60deg,#95c9ac 60deg 90deg,#f8c6b6 90deg 120deg);transition:transform 2.4s cubic-bezier(.13,.62,.12,1)}i{position:absolute;inset:0;padding-top:5%;font:normal clamp(24px,7vw,32px) system-ui}#stage:after{content:'';position:absolute;top:-16px;left:44%;width:12%;height:14%;background:#174a38;clip-path:polygon(0 0,100% 0,50% 100%)}#go{position:absolute;inset:28%;border:5px solid white;border-radius:50%;font-size:17px;box-shadow:0 4px 12px #0003;padding:0}article{background:white;border-radius:18px;margin:8px 0;padding:5px 9px;box-shadow:0 2px 8px #4e270909}article button{font-size:18px;padding:10px}article button:first-child{text-align:left;flex:1;font-size:15px}dialog{width:min(94%,480px);background:#fff9ef;color:inherit;border:0;border-radius:24px;text-align:left;line-height:1.6}dialog::backdrop{background:#102b24aa}input{width:100%;font-size:16px}dialog button,#chips button{margin:3px}footer{font-size:12px;margin:25px auto;color:#5e665e}a{color:inherit}#msg{color:#af3719}#chips button{background:#ffe2cc}#close{float:right;position:sticky;top:0}#save{color:#bd3d21}
+article button.lock{padding:7px 3px;width:72px;font-size:12px;border:1px solid #17533c;color:#17533c;background:#fff}
+.lock svg{display:block;margin:auto;width:25px;height:25px}
+article button.lock[aria-pressed=true],#inside .primary,.primary{background:#174a38;color:white}
+.tools{display:flex;justify-content:center;gap:5px;margin:14px auto;flex-wrap:wrap}
+.tools button{padding:10px;font-size:13px}
+#inside .row{padding:12px;background:white;border-radius:15px;margin:9px 0;overflow-wrap:anywhere}
+#inside input{border:1px solid #dfdccf;margin:4px 0;max-width:100%;min-width:0;box-sizing:border-box}
+#inside input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#174a38}
+#inside input[type=number]{width:88px;padding:8px}
+#inside .row button{background:#f7ecdc;padding:9px}
+#inside .note{font-size:13px;color:#635748;display:block}
+#inside h2{line-height:1.25}
+#inside .sum{background:#174a38;color:#fff;padding:14px;border-radius:15px;margin:12px 0}
+#inside label{display:inline-block;margin-right:7px}
 </style>
 <header><b>✳ SOFRA ÇARKI</b><button onclick="saved()">♡ Favoriler</button></header>
 <h1>Bugün ne <em>pişirsem?</em></h1>
-<nav id=modes></nav><div id=stage><div id=wheel></div><button id=go disabled>Çarkı<br>çevir</button></div>
+<div class=tools><button onclick="pantry()">Dolabım</button><button onclick="journal()">Günlüğüm</button><button onclick="prices()">Fiyatlar</button></div><nav id=modes></nav><div id=stage><div id=wheel></div><button id=go disabled>Çarkı<br>çevir</button></div>
 <button onclick="filterBox()">＋ İstemediğim malzemeler</button><div id=chips></div>
 <p id=msg role=status>Tarifler yükleniyor…</p>
-<section id=result hidden><header><h2>Bugünün menüsü</h2><button id=save onclick="favorite()"></button></header><small>Tarif için yemeğe dokun. Kilitlediğin yemekler sabit kalır.</small><div id=cards></div><button onclick="shopping()">Alışveriş listesi</button> <button onclick="shareMenu()">Paylaş ↗</button></section>
+<section id=result hidden><header><h2>Bugünün menüsü</h2><button id=save onclick="favorite()"></button></header><small>Tarif için yemeğe dokun. Kilitlediğin yemekler sabit kalır.</small><div id=cards></div><div class=tools><button class=primary onclick="acceptMenu()">Günlüğe ekle</button><button onclick="cost()">Menü maliyeti</button></div><button onclick="shopping()">Alışveriş listesi</button> <button onclick="shareMenu()">Paylaş ↗</button></section>
 <dialog id=box><button id=close onclick="box.close()">✕</button><div id=inside></div></dialog>
 <footer><p id=total></p>Süre ve maliyetler tahminidir. Filtre, kayıtlı tarif metnini tarar. Alerjiler için içeriği ayrıca kontrol edin.<p>Seçilmiş ve düzenlenmiş tarifler · <a href="https://huggingface.co/datasets/Ethosoft/Turkish-Recipe-Corpus">Ethosoft Research</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></footer>
 <script src=data.js></script><script>
@@ -37,7 +51,7 @@ if(i>=0){M=n;render();return}
 busy=true;angle+=1440+30*Math.floor(Math.random()*12);wheel.style.transform='rotate('+angle+'deg)';msg.textContent='Menün hazırlanıyor…'
 setTimeout(()=>{busy=false;M=n;render();navigator.vibrate?.(35);result.scrollIntoView({behavior:'smooth',block:'nearest'})},2450)}
 const key=()=>M.map(d=>D.indexOf(d)),idx=()=>F.findIndex(f=>String(f)===String(key()))
-function render(){msg.textContent='';result.hidden=false;save.textContent=idx()<0?'♡ Kaydet':'♥ Kaydedildi';cards.innerHTML=M.map(([t,n,m],i)=>'<article><button onclick="recipe('+i+')"><small>'+icons[t]+' '+names[t]+' · ~'+m+' dk</small>'+n+'</button><button aria-label="Değiştir" onclick="spin('+i+')" '+(L[i]?'disabled':'')+'>↻</button><button aria-label="Kilitle" onclick="if(!busy){L['+i+']=!L['+i+'];render()}">'+(L[i]?'🔒':'🔓')+'</button></article>').join('')}
+function render(){msg.textContent='';result.hidden=false;save.textContent=idx()<0?'♡ Kaydet':'♥ Kaydedildi';cards.innerHTML=M.map(([t,n,m],i)=>'<article><button onclick="recipe('+i+')"><small>'+icons[t]+' '+names[t]+' · ~'+m+' dk</small>'+n+'</button><button aria-label="Değiştir" onclick="spin('+i+')" '+(L[i]?'disabled':'')+'>↻</button>'+lockControl(i)+'</article>').join('')}
 function recipe(i){let d=M[i];modal('<h2>'+d[1]+'</h2>• '+d[4].join('<br>• ')+'<h3>Hazırlanışı</h3>'+d[5].join('<p>'))}
 function shopping(){modal('<h2>Alışveriş listesi</h2>'+M.flatMap(d=>d[4]).map(w=>'<label><input style="width:auto" type=checkbox> '+w+'</label><br>').join(''))}
 function favorite(){let j=idx();if(j<0)F.unshift(key());else F.splice(j,1);localStorage.sofraF=JSON.stringify(F);render()}
@@ -51,4 +65,4 @@ D.forEach(d=>{d.txt=norm([d[1],...d[4],...d[5]].join(' '));d.group=['tavuk','kiy
 mode(1);total.textContent=D.length+' tarif · Süre sınırı yemek başınadır.';go.disabled=false;go.onclick=()=>spin();stage.onclick=e=>{if(!go.contains(e.target))spin()}
 }init().catch(()=>msg.textContent='Tarifler açılamadı. Güncel bir tarayıcıyla tekrar deneyin.')
 if('serviceWorker'in navigator&&location.protocol!='file:')navigator.serviceWorker.register('./sw.js')
-</script></html>
+</script><script src="sofra.js"></script></html>
