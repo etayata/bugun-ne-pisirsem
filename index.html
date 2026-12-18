@@ -1,0 +1,54 @@
+<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#fff9ef"><title>Bugün Ne Pişirsem?</title><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:530px;padding:18px;background:#fff9ef;color:#183e33;font:15px system-ui;text-align:center}button,input{color:inherit;font:bold 14px system-ui;border:none;background:white;border-radius:16px;padding:12px;cursor:pointer}button:active{scale:.96}h1,h2{font-family:Georgia;margin:14px 0}h1{font-size:clamp(27px,7vw,36px)}em{color:#c44622}nav,article,header{display:flex;align-items:center;gap:5px}nav{padding:5px;border-radius:20px;background:#efe9da}nav button{flex:1;background:none;padding:10px 0}button.on,#go{background:#174a38;color:white}small{display:block;font:12px system-ui;opacity:.8;margin:3px 0}header{justify-content:space-between}header button{background:#f6ead6}b{font-size:11px;letter-spacing:1.7px}#stage{position:relative;width:min(69vw,290px);aspect-ratio:1;margin:25px auto 18px}#wheel{width:100%;height:100%;border-radius:100%;border:7px solid white;box-shadow:0 0 0 4px #174a38,0 10px 20px #58341230;background:repeating-conic-gradient(from -15deg,#f99768 0 30deg,#ffd978 30deg 60deg,#95c9ac 60deg 90deg,#f8c6b6 90deg 120deg);transition:transform 2.4s cubic-bezier(.13,.62,.12,1)}i{position:absolute;inset:0;padding-top:5%;font:normal clamp(24px,7vw,32px) system-ui}#stage:after{content:'';position:absolute;top:-16px;left:44%;width:12%;height:14%;background:#174a38;clip-path:polygon(0 0,100% 0,50% 100%)}#go{position:absolute;inset:28%;border:5px solid white;border-radius:50%;font-size:17px;box-shadow:0 4px 12px #0003;padding:0}article{background:white;border-radius:18px;margin:8px 0;padding:5px 9px;box-shadow:0 2px 8px #4e270909}article button{font-size:18px;padding:10px}article button:first-child{text-align:left;flex:1;font-size:15px}dialog{width:min(94%,480px);background:#fff9ef;color:inherit;border:0;border-radius:24px;text-align:left;line-height:1.6}dialog::backdrop{background:#102b24aa}input{width:100%;font-size:16px}dialog button,#chips button{margin:3px}footer{font-size:12px;margin:25px auto;color:#5e665e}a{color:inherit}#msg{color:#af3719}#chips button{background:#ffe2cc}#close{float:right;position:sticky;top:0}#save{color:#bd3d21}
+</style>
+<header><b>✳ SOFRA ÇARKI</b><button onclick="saved()">♡ Favoriler</button></header>
+<h1>Bugün ne <em>pişirsem?</em></h1>
+<nav id=modes></nav><div id=stage><div id=wheel></div><button id=go disabled>Çarkı<br>çevir</button></div>
+<button onclick="filterBox()">＋ İstemediğim malzemeler</button><div id=chips></div>
+<p id=msg role=status>Tarifler yükleniyor…</p>
+<section id=result hidden><header><h2>Bugünün menüsü</h2><button id=save onclick="favorite()"></button></header><small>Tarif için yemeğe dokun. Kilitlediğin yemekler sabit kalır.</small><div id=cards></div><button onclick="shopping()">Alışveriş listesi</button> <button onclick="shareMenu()">Paylaş ↗</button></section>
+<dialog id=box><button id=close onclick="box.close()">✕</button><div id=inside></div></dialog>
+<footer><p id=total></p>Süre ve maliyetler tahminidir. Filtre, kayıtlı tarif metnini tarar. Alerjiler için içeriği ayrıca kontrol edin.<p>Seçilmiş ve düzenlenmiş tarifler · <a href="https://huggingface.co/datasets/Ethosoft/Turkish-Recipe-Corpus">Ethosoft Research</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></footer>
+<script src=data.js></script><script>
+let D=[],M=[],L=[],busy=false,angle=0,level=1,B=JSON.parse(localStorage.sofraB||'[]'),F=JSON.parse(localStorage.sofraF||'[]')
+const types=[0,1,1,2,3],names=['Çorba','Ana yemek','Salata','Tatlı'],icons=['🥣','🍲','🥗','🍮'],norm=x=>x.toLocaleLowerCase('tr').replaceAll('ı','i').normalize('NFD').replace(/[\u0300-\u036f]/g,''),words='patlıcan patates kabak biber havuç pırasa soğan sarımsak domates salatalık hıyar kereviz brokoli karnabahar ıspanak mantar enginar pancar pazı bamya lahana turp roka marul maydanoz dereotu fesleğen nane limon portakal elma armut muz çilek kiraz vişne şeftali kayısı üzüm nar mandalina ananas avokado kivi karpuz kavun erik incir hurma mango ayva böğürtlen ahududu zeytin mısır bezelye fasulye nohut mercimek pirinç bulgur makarna buğday un süt yoğurt peynir yumurta tavuk balık et kıyma tereyağı ceviz badem fındık fıstık kakao çikolata salça'.split(' ')
+const aliases={domates:'domates|salca|ketcap',biber:'biber|salca',salatalik:'salatalik|hiyar|salatalig',hiyar:'salatalik|hiyar|salatalig',et:'dana|kuzu|kiyma|biftek|bonfile|sucuk|pastirma|(^| )et(i|li|ler|in|ten| |$)',balik:'balik|balig|hamsi|somon|levrek|cipura|palamut|ton bal',sut:'sut|peynir|yogurt|krema|tereyag|labne|kasar',un:'(^| )un( |u|lu|$)',nar:'(^| )nar( |i|li|$)',pirinc:'pirin[cç]|pirinc|pirinci',tereyagi:'tereyag'}
+function hit(x,w){let q=norm(w);return aliases[q]?new RegExp(aliases[q]).test(x):x.includes(q)||x.includes(q.replace(/k$/,'g').replace(/t$/,'d').replace(/p$/,'b'))}
+function modal(html){inside.innerHTML=html;if(!box.open)box.showModal()}
+function filterBox(){if(busy)return;modal('<h2>Menümde olmasın</h2><input id=q placeholder="Örn. patlıcan" autocomplete=off maxlength=35><div id=opts></div>');q.oninput=()=>{let v=q.value.trim(),a=words.filter(w=>norm(w).startsWith(norm(v)));if(/^[a-zA-ZçğıöşüÇĞİÖŞÜ ]+$/.test(v)&&!a.length)a=[v];opts.innerHTML=a.slice(0,10).map(w=>'<button onclick="toggle(this.value)" value="'+w+'">＋ '+w+'</button>').join('')};q.oninput();q.focus()}
+function toggle(w){if(busy)return;B=B.includes(w)?B.filter(x=>x!==w):B.concat(w);localStorage.sofraB=JSON.stringify(B);box.close();mode(level)}
+function mode(i){if(busy)return;level=i;L=[];M=[];result.hidden=true;msg.textContent='';modes.innerHTML=['Fakir','Normal','Zengin'].map((v,j)=>'<button class="'+(j===i?'on':'')+'" onclick="mode('+j+')">'+v+'<small>'+['₺ · ≤30 dk','₺₺ · ≤60 dk','Sınırsız'][j]+'</small></button>').join('');chips.innerHTML=B.map(w=>'<button value="'+w+'" onclick="toggle(this.value)">'+w+' ×</button>').join('')}
+function valid(d){return d[2]<=[30,60,Infinity][level]&&d[3]<=level&&!B.some(w=>hit(d.txt,w))}
+function pick(one=-1){
+let next=M.slice(),pool=D.filter(valid)
+for(let i of [0,3,4,1,2]){
+ if(L[i]||one>=0&&i!==one)continue
+ let other=next[i===1?2:1],a=pool.filter(d=>d[0]===types[i]&&(types[i]!==1||!other||d.group!==other.group))
+ if(!a.length)return null
+ if(a.length>1)a=a.filter(d=>d!==M[i])
+ next[i]=a[Math.floor(Math.random()*a.length)]
+}return next}
+function spin(i=-1){
+if(busy)return
+let n=pick(i)
+if(!n||n.every((d,j)=>d===M[j])){msg.textContent='Yeni seçenek kalmadı. Bir kilidi veya filtreyi kaldır.';return}
+if(i>=0){M=n;render();return}
+busy=true;angle+=1440+30*Math.floor(Math.random()*12);wheel.style.transform='rotate('+angle+'deg)';msg.textContent='Menün hazırlanıyor…'
+setTimeout(()=>{busy=false;M=n;render();navigator.vibrate?.(35);result.scrollIntoView({behavior:'smooth',block:'nearest'})},2450)}
+const key=()=>M.map(d=>D.indexOf(d)),idx=()=>F.findIndex(f=>String(f)===String(key()))
+function render(){msg.textContent='';result.hidden=false;save.textContent=idx()<0?'♡ Kaydet':'♥ Kaydedildi';cards.innerHTML=M.map(([t,n,m],i)=>'<article><button onclick="recipe('+i+')"><small>'+icons[t]+' '+names[t]+' · ~'+m+' dk</small>'+n+'</button><button aria-label="Değiştir" onclick="spin('+i+')" '+(L[i]?'disabled':'')+'>↻</button><button aria-label="Kilitle" onclick="if(!busy){L['+i+']=!L['+i+'];render()}">'+(L[i]?'🔒':'🔓')+'</button></article>').join('')}
+function recipe(i){let d=M[i];modal('<h2>'+d[1]+'</h2>• '+d[4].join('<br>• ')+'<h3>Hazırlanışı</h3>'+d[5].join('<p>'))}
+function shopping(){modal('<h2>Alışveriş listesi</h2>'+M.flatMap(d=>d[4]).map(w=>'<label><input style="width:auto" type=checkbox> '+w+'</label><br>').join(''))}
+function favorite(){let j=idx();if(j<0)F.unshift(key());else F.splice(j,1);localStorage.sofraF=JSON.stringify(F);render()}
+function saved(){if(busy)return;modal('<h2>Favoriler</h2>'+ (F.map((f,j)=>'<button onclick="openFav('+j+')">'+f.map(k=>D[k][1]).join(' · ')+'</button>').join('')||'Henüz kayıtlı menün yok.'))}
+function openFav(j){let a=F[j].map(k=>D[k]);box.close();if(!a.every(valid)){msg.textContent='Bu menü mevcut filtrelere veya sofraya uymuyor.';return}L=[];M=a;render();result.scrollIntoView()}
+function shareMenu(){let text=M.map(d=>icons[d[0]]+' '+d[1]).join('\n');if(navigator.share)navigator.share({text}).catch(()=>{});else modal('<h2>Menüyü kopyala</h2>'+text.replaceAll('\n','<br>'))}
+wheel.innerHTML=Array.from('🥑🍅🥕🍆🥦🍋🌽🍓🫑🍎🧅🍄').map((v,i)=>'<i style="transform:rotate('+i*30+'deg)">'+v+'</i>').join('')
+async function init(){
+D=await new Response(new Blob([Uint8Array.from(atob(pack),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+D.forEach(d=>{d.txt=norm([d[1],...d[4],...d[5]].join(' '));d.group=['tavuk','kiyma','kofte','balik','makarna','kabak','ispanak','patates','patlican','pirasa','pazi','brokoli','havuc','biber','domates'].find(x=>norm(d[1]).includes(x))||d[1]})
+mode(1);total.textContent=D.length+' tarif · Süre sınırı yemek başınadır.';go.disabled=false;go.onclick=()=>spin();stage.onclick=e=>{if(!go.contains(e.target))spin()}
+}init().catch(()=>msg.textContent='Tarifler açılamadı. Güncel bir tarayıcıyla tekrar deneyin.')
+if('serviceWorker'in navigator&&location.protocol!='file:')navigator.serviceWorker.register('./sw.js')
+</script></html>
