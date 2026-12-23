@@ -1,6 +1,6 @@
 const el=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
-const db=JSON.parse(localStorage.sofra2||'{"days":{},"stock":[],"prices":{}}')
+const db=JSON.parse(localStorage.sofra2||'{"days":{},"stock":[]}')
 function persist(){localStorage.sofra2=JSON.stringify(db)}
 function today(){let d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function lockControl(i){
@@ -73,49 +73,3 @@ function pantry(){
  el('matches').innerHTML=groups.map((a,i)=>`<h3>${['Eksiksiz','Bir eksik','İki eksik'][i]} (${a.length})</h3>`+a.join('')).join('')
 }
 function showDish(i){let d=D[i];modal('<button onclick="pantry()">← Dolabım</button><h2>'+esc(d[1])+'</h2>• '+d[4].map(esc).join('<br>• ')+'<h3>Hazırlanışı</h3>'+d[5].map(esc).join('<p>'))}
-let rows=[],people=4,active,fromMenu=false,requestNo=0,products=[]
-const money=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:2,minimumFractionDigits:2})+' ₺'
-const priceKey=r=>JSON.stringify([norm(r.name),r.unit])
-function cost(reset=true){
- if(reset)rows=M.flatMap(d=>lines(d).map(p=>({...p,dish:d[1]})))
- modal(`<h2>Menü maliyeti</h2><label>Kaç kişilik? <input type=number min=1 step=1 value="${people}" onchange="if(this.value&&this.validity.valid)people=+this.value;cost(false)"></label><div class=sum id=amount></div><span class=note>Tariflerin tamamının aynı sayıda kişiye servis edildiği varsayılır. Ölçüleri kontrol et. ≈ yaklaşık dönüşüm, “satır” ise yazılı malzemenin tamamıdır. Su gibi ücretsiz kalemlere 0 gir.</span>`+
- rows.map((r,i)=>{
- let p=db.prices[priceKey(r)]
- return `${rows[i-1]?.dish!==r.dish?'<h3>'+esc(r.dish)+'</h3>':''}<div class=row><b>${esc(r.raw)}</b><span class=note>${esc(r.name)} · ${p?esc(p.source)+' · '+p.day+' · '+money(p.price)+' / '+p.size+' '+r.unit:'Fiyat bekleniyor'}</span><label>${r.approx?'≈ ':''}<input aria-label="Kullanılan miktar" type=number min=0 step=any value="${r.q??''}" oninput="rows[${i}].q=this.value&&this.validity.valid?+this.value:null;sumCost()"> ${r.unit}</label><button onclick="prices(${i})">Fiyat gir / ara</button><b id=sub${i}></b></div>`
- }).join(''))
- sumCost()
-}
-function sumCost(){
- let sum=0,missing=0
- rows.forEach((r,i)=>{let p=db.prices[priceKey(r)],n=p&&r.q!=null?r.q*p.price/p.size:null
- if(n===null)missing++;else sum+=n
- el('sub'+i).textContent=n===null?'—':money(n)})
- el('amount').textContent=missing?'Ara toplam '+money(sum)+' · '+missing+' kalem eksik':'Menü ≈ '+money(sum)+' · Kişi başı ≈ '+money(sum/people)
-}
-function prices(i=-1){
- requestNo++;fromMenu=i>=0;active=fromMenu?rows[i]:null
- let p=active&&db.prices[priceKey(active)]
- modal((fromMenu?'<button onclick="cost(false)">← Menü maliyeti</button>':'')+`<h2>Malzeme fiyatı</h2><form id=priceForm><label>Malzeme<input required id=productName maxlength=100 value="${esc(active?.name||'')}" ${active?'readonly':''} placeholder="Örn. süt"></label><br><button type=button onclick="lookup()">Migros’ta ara ↗</button><div id=hits class=note>Arama yalnızca ürün adını Migros’a gönderir. Fiyat mağazaya göre değişebilir. Sonuç alınamazsa elle gir.</div><div class=row><label>Paket fiyatı (₺)<br><input required type=number min=0 step=any id=tl value="${p?.price??''}"></label><label>Paket miktarı<br><input required type=number min=0.001 step=any id=sizeIn value="${p?.size??(active?.unit==='satır'?1:'')}"></label><select aria-label=Birim id=unitIn ${active?'disabled':''}>${['g','ml','adet','satır'].map(u=>'<option '+(active?.unit===u?'selected':'')+'>'+u+'</option>').join('')}</select><span class=note>1 kg için 1000 g, 1 litre için 1000 ml gir. Adet için paket içindeki sayıyı kullan. Satır için tarifteki miktarın toplam fiyatını gir.</span></div><button class=primary>Fiyatı kaydet</button></form>`+(active?'':'<h3>Kayıtlı fiyatlar</h3>'+Object.values(db.prices).map((v,j)=>`<div class=row>${esc(v.name)} · ${money(v.price)} / ${v.size} ${v.unit}<span class=note>${esc(v.source)} · ${v.day}</span><button onclick="delete db.prices[Object.keys(db.prices)[${j}]];persist();prices()">Sil</button></div>`).join('')))
- let source='Elle girildi'
- el('priceForm').oninput=e=>{if(['tl','productName'].includes(e.target.id))source='Elle girildi';if(e.target.id==='productName'){requestNo++;el('hits').textContent=''}}
- el('hits').onclick=e=>{let v=products[e.target.dataset.index];if(!v)return
- el('tl').value=v.shownPrice/100;source='Migros · '+v.name
- el('sizeIn').value='';el('hits').textContent=source+' · Paketin miktarını kontrol edip gir.'}
- el('priceForm').onsubmit=e=>{e.preventDefault()
- let r={name:el('productName').value.trim(),unit:el('unitIn').value,price:+el('tl').value,size:+el('sizeIn').value,day:today(),source}
- if(!r.name)return
- db.prices[priceKey(r)]=r;persist();fromMenu?cost(false):prices()}
-}
-async function lookup(){
- let q=el('productName').value.trim(),target=el('hits'),id=++requestNo
- if(!q)return
- target.textContent='Aranıyor…'
- try{
- let res=await fetch('https://www.migros.com.tr/rest/search/screens/products?q='+encodeURIComponent(q)+'&page=1',{signal:AbortSignal.timeout(8000),credentials:'omit'})
- if(!res.ok)throw Error()
- let data=await res.json()
- if(id!==requestNo)return
- products=data.data.searchInfo.storeProductInfos.filter(v=>v.shownPrice>0&&v.status!=='OUT_OF_STOCK').slice(0,8)
- target.innerHTML=products.map((v,j)=>`<button type=button data-index="${j}">${esc(v.name)} · ${money(v.shownPrice/100)}</button>`).join('')||'Ürün bulunamadı. Fiyatı elle girebilirsin.'
- }catch{if(id===requestNo)target.innerHTML='Canlı fiyat alınamadı. <a target="_blank" rel="noreferrer" href="https://www.migros.com.tr/arama?q='+encodeURIComponent(q)+'">Migros’ta kontrol et</a> ve aşağıya gir.'}
-}
